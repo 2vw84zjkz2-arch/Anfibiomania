@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#102d25">
+<title>ANFIBIOMANIA — Uma aventura pela preservação dos anfíbios</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@600;800;900&display=swap');
+:root{--ink:#f4f5d7;--deep:#102d25;--leaf:#8bd45a;--lime:#c6ed70;--gold:#ffd36a}
+*{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;background:#0b211c;color:var(--ink);font-family:Nunito,system-ui,sans-serif;overflow:hidden}
+body{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#285b42,#0b211c 70%)}
+#shell{width:min(100vw,1100px);height:min(100dvh,760px);display:flex;flex-direction:column;padding:10px;gap:8px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 4px}
+.brand{font:clamp(10px,2vw,16px) 'Press Start 2P',monospace;color:var(--lime);text-shadow:3px 3px #153a2d}
+.sub{font-size:11px;opacity:.8}
+#hud{display:none;align-items:center;justify-content:space-between;gap:8px;font-weight:900;font-size:13px;flex-wrap:wrap}
+.pill{background:#183d31;border:2px solid #4f875b;border-radius:10px;padding:7px 10px;box-shadow:0 3px #081b16}
+#stage{position:relative;flex:1;min-height:220px;border:4px solid #6b9e59;border-radius:13px;overflow:hidden;background:#142e2a;box-shadow:0 8px 0 #071a15,0 18px 35px #0008}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;touch-action:none}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;background:linear-gradient(#071b16b8,#071b16df);z-index:3}
+.panel{width:min(560px,100%);max-height:100%;overflow:auto;background:#173c30;border:3px solid #8ebd66;border-radius:16px;padding:clamp(14px,3vw,26px);box-shadow:0 8px 0 #091d17}
+h1{font:clamp(18px,4vw,30px) 'Press Start 2P',monospace;line-height:1.6;color:var(--lime);margin:5px 0 10px;text-shadow:3px 3px #092319}
+h2{font:clamp(12px,2.5vw,17px) 'Press Start 2P',monospace;line-height:1.7;color:var(--gold)}
+p{line-height:1.5;margin:10px 0}.frog{font-size:58px;filter:drop-shadow(4px 5px #071b16)}
+button{font:900 14px Nunito,sans-serif;color:#10281f;background:var(--lime);border:0;border-radius:10px;padding:12px 18px;margin:5px;cursor:pointer;box-shadow:0 4px #4b8b48;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px #4b8b48}button.secondary{background:#e5e9c5;box-shadow:0 4px #9ba77c}
+.small{font-size:12px;opacity:.82}.hidden{display:none!important}
+#touch{display:none;justify-content:space-between;align-items:center;gap:12px;user-select:none}
+.pad{display:flex;gap:10px}.touchbtn{width:58px;height:48px;font-size:22px;padding:0;margin:0;background:#c6ed70dd}
+#footer{font-size:10px;text-align:center;opacity:.65}
+@media (pointer:coarse){#touch{display:flex}}
+@media(max-height:520px){#shell{padding:5px;gap:4px}header{display:none}#stage{min-height:180px}.touchbtn{height:40px}}
+</style>
+</head>
+<body>
+<div id="shell">
+<header><div><div class="brand">ANFIBIOMANIA</div><div class="sub">Uma aventura pela preservação dos anfíbios</div></div><div class="sub">🌿 DEMO JOGÁVEL</div></header>
+<div id="hud">
+ <span class="pill" id="levelLabel">FASE 1</span><span class="pill">★ <b id="score">0</b></span>
+ <span class="pill">♥ <b id="lives">3</b></span><span class="pill">🍃 <b id="items">0</b></span>
+ <button id="pauseBtn" class="secondary" style="margin:0;padding:7px 12px">Ⅱ Pausar</button>
+</div>
+<div id="stage"><canvas id="game" width="480" height="270" aria-label="Jogo de plataforma Anfibiomania"></canvas>
+<div id="menu" class="overlay"><div class="panel"><div class="frog">🐸</div><h1>ANFIBIOMANIA</h1><h2>Uma aventura pela preservação dos anfíbios</h2><p>Ajude uma perereca-de-folhagem a atravessar cinco ambientes e descobrir por que proteger a natureza é tão importante!</p><button id="play">JOGAR</button><button class="secondary" id="how">COMO JOGAR</button><button class="secondary" id="about">SOBRE OS ANFÍBIOS</button><p class="small">Projeto educativo • jogo autoral em pixel art</p></div></div>
+<div id="info" class="overlay hidden"><div class="panel"><h2 id="infoTitle">COMO JOGAR</h2><p id="infoText"></p><button id="infoBack">VOLTAR</button></div></div>
+<div id="pause" class="overlay hidden"><div class="panel"><h2>PAUSADO</h2><p>Respire fundo. A floresta espera por você!</p><button id="resume">CONTINUAR</button><button class="secondary" id="quit">MENU</button></div></div>
+<div id="between" class="overlay hidden"><div class="panel"><h2 id="betweenTitle">FASE CONCLUÍDA!</h2><p id="betweenText"></p><button id="next">CONTINUAR</button></div></div>
+<div id="end" class="overlay hidden"><div class="panel"><div class="frog">🌱🐸🌼</div><h2 id="endTitle">JORNADA CONCLUÍDA!</h2><p id="endText"></p><button id="again">JOGAR NOVAMENTE</button><button class="secondary" id="toMenu">MENU</button></div></div>
+</div>
+<div id="touch"><div class="pad"><button class="touchbtn" data-key="left">◀</button><button class="touchbtn" data-key="right">▶</button></div><button class="touchbtn" data-key="jump">⬆</button></div>
+<div id="footer">Computador: A/D ou ←/→ para andar • Espaço/↑ para pular • ESC para pausar</div>
+</div>
+<script>
+(()=>{
+'use strict';
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const W=480,H=270;
+const levels=[
+ {name:'FLORESTA TROPICAL',sky:'#79c7a0',far:'#4a9668',ground:'#315c3c',platform:'#6b9d50',accent:'#d9e87a',fact:'Os anfíbios têm pele permeável e, em muitas espécies, dependem de ambientes úmidos. Eles também ajudam a controlar populações de insetos e fazem parte da cadeia alimentar.'},
+ {name:'FLORESTA NOTURNA',sky:'#182c4d',far:'#254b54',ground:'#263d35',platform:'#537b55',accent:'#c9ed8a',fact:'Muitos anfíbios têm hábitos noturnos. A umidade e as temperaturas mais amenas da noite podem favorecer suas atividades. Vagalumes e outros animais também compõem esse ambiente.'},
+ {name:'RIO CONTAMINADO',sky:'#83b9bd',far:'#477f7b',ground:'#526b57',platform:'#8c9c68',accent:'#e5d56b',fact:'A poluição da água pode afetar ovos, girinos e adultos. Descartar resíduos corretamente e proteger nascentes e rios ajuda a conservar os habitats dos anfíbios.'},
+ {name:'FLORESTA DESTRUÍDA',sky:'#c58d67',far:'#8c624c',ground:'#55453a',platform:'#8b6547',accent:'#e5b36c',fact:'Desmatamento e queimadas destroem abrigos, reduzem a umidade e fragmentam habitats. A recuperação da vegetação nativa é essencial para muitas espécies.'},
+ {name:'FLORESTA RESTAURADA',sky:'#86d4bb',far:'#3e9b70',ground:'#286247',platform:'#74b75c',accent:'#f2df7b',fact:'Proteger áreas naturais, recuperar matas ciliares e reduzir a poluição ajuda a manter a biodiversidade. A conservação depende de atitudes coletivas e contínuas.'}
+];
+let state='menu',level=0,score=0,lives=3,collected=0,camera=0,frame=0,shake=0;
+let player,platforms,items,enemies,decor,goal,worldWidth=1800,keys={left:false,right:false,jump:false},jumpLock=false;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function makeLevel(n){
+ level=n;worldWidth=1800+n*130;camera=0;
+ platforms=[{x:0,y:238,w:worldWidth,h:40,type:'ground'}];
+ // raised stepping platforms in a readable rhythm
+ for(let i=0;i<15;i++){
+  let x=210+i*105, y=190-(i%3)*27;
+  platforms.push({x,y,w:72+(i%2)*20,h:12,type:i%4===0?'moving':'leaf',baseX:x,range:i%4===0?24:0,phase:i*1.7});
+ }
+ // safe wider ledges
+ for(let i=0;i<5;i++)platforms.push({x:430+i*300,y:213-(i%2)*24,w:105,h:13,type:'leaf'});
+ items=[];for(let i=0;i<28;i++){let x=145+i*58;items.push({x,y: i%3===0?142: i%3===1?177:205,r:6,kind:i%5===0?'water':'bug',got:false,bob:i});}
+ enemies=[];for(let i=0;i<5+n;i++)enemies.push({x:350+i*235,y:222,w:18,h:14,vx:(i%2?1:-1)*(0.55+n*.12),min:300+i*235,max:440+i*235,alive:true,kind:i%2?'beetle':'slug'});
+ decor=[];for(let i=0;i<75;i++)decor.push({x:i*27+Math.random()*20,y:120+Math.random()*90,t:i%4});
+ goal={x:worldWidth-90,y:178};
+ player={x:35,y:190,w:19,h:24,vx:0,vy:0,onGround:false,face:1,inv:0,anim:0};
+ $('levelLabel').textContent=`FASE ${n+1} • ${levels[n].name}`;
+ updateHud();
+}
+function updateHud(){$('score').textContent=score;$('lives').textContent=lives;$('items').textContent=collected;}
+function start(){score=0;lives=3;collected=0;makeLevel(0);state='playing';hideAll();$('hud').style.display='flex';}
+function hideAll(){['menu','info','pause','between','end'].forEach(x=>$(x).classList.add('hidden'));}
+function showInfo(title,text){$('infoTitle').textContent=title;$('infoText').textContent=text;hideAll();$('info').classList.remove('hidden');}
+function pause(){if(state==='playing'){state='paused';$('pause').classList.remove('hidden');}else if(state==='paused'){state='playing';$('pause').classList.add('hidden');}}
+$('play').onclick=start;$('how').onclick=()=>showInfo('COMO JOGAR','Use A/D ou as setas para caminhar. Aperte Espaço ou ↑ para saltar. No celular, use os botões na tela. Colete gotinhas e insetos, evite os pequenos bichos pelo caminho e alcance a folha brilhante no fim da fase. Pular sobre alguns inimigos os afasta!');$('about').onclick=()=>showInfo('SOBRE OS ANFÍBIOS','Anfíbios incluem sapos, rãs, pererecas e salamandras. A perereca-de-folhagem (Phyllomedusa bicolor) é uma espécie arborícola da América do Sul. Como outros anfíbios, é importante para o equilíbrio dos ecossistemas.');$('infoBack').onclick=()=>{hideAll();$('menu').classList.remove('hidden');};
+$('pauseBtn').onclick=pause;$('resume').onclick=pause;$('quit').onclick=()=>{state='menu';$('hud').style.display='none';hideAll();$('menu').classList.remove('hidden');};
+$('next').onclick=()=>{if(level<4){makeLevel(level+1);state='playing';hideAll();}else finish(true);};
+$('again').onclick=start;$('toMenu').onclick=()=>{$('hud').style.display='none';state='menu';hideAll();$('menu').classList.remove('hidden');};
+function finish(win){state='end';hideAll();$('hud').style.display='none';$('endTitle').textContent=win?'JORNADA CONCLUÍDA!':'FIM DE JOGO';$('endText').textContent=win?`Você atravessou os cinco ambientes e fez ${score} pontos! A conservação dos anfíbios começa com o cuidado dos habitats.`:'A floresta ainda precisa de você! Tente novamente e ajude a proteger os anfíbios.';$('end').classList.remove('hidden');}
+function loseLife(){if(player.inv>0)return;lives--;updateHud();player.inv=90;player.vy=-4;player.vx=-player.face*2;if(lives<=0)setTimeout(()=>finish(false),300);}
+function completeLevel(){state='between';hideAll();$('betweenTitle').textContent=level===4?'ÚLTIMA FASE CONCLUÍDA!':'FASE CONCLUÍDA!';$('betweenText').textContent=levels[level].fact;$('next').textContent=level===4?'VER RESULTADO':'PRÓXIMA FASE';$('between').classList.remove('hidden');}
+function rect(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;}
+function update(){
+ if(state!=='playing')return;frame++;
+ // moving ledges
+ for(const p of platforms)if(p.type==='moving')p.x=p.baseX+Math.sin(frame*.035+p.phase)*p.range;
+ let accel=.48, max=2.5;
+ if(keys.left){player.vx-=accel;player.face=-1;}if(keys.right){player.vx+=accel;player.face=1;}
+ if(!keys.left&&!keys.right)player.vx*=.78;
+ player.vx=clamp(player.vx,-max,max);
+ if(keys.jump&&!jumpLock&&player.onGround){player.vy=-7.2;player.onGround=false;jumpLock=true;}
+ if(!keys.jump)jumpLock=false;
+ player.vy+=.32;player.vy=clamp(player.vy,-9,7);
+ let oldY=player.y;player.x+=player.vx;player.x=clamp(player.x,0,worldWidth-player.w);player.y+=player.vy;player.onGround=false;
+ for(const p of platforms){if(player.x+player.w>p.x&&player.x<p.x+p.w){
+  if(oldY+player.h<=p.y+3&&player.y+player.h>=p.y&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.onGround=true;}
+ }}
+ if(player.y>H+50){loseLife();player.y=150;player.x=Math.max(20,player.x-100);player.vy=0;}
+ for(const it of items)if(!it.got&&Math.abs((player.x+player.w/2)-it.x)<17&&Math.abs((player.y+player.h/2)-(it.y+Math.sin(frame*.08+it.bob)*3))<20){it.got=true;score+=it.kind==='water'?30:10;collected++;updateHud();}
+ for(const e of enemies){if(!e.alive)continue;e.x+=e.vx;if(e.x<e.min||e.x>e.max)e.vx*=-1;
+  if(rect(player,e)){if(player.vy>1&&oldY+player.h<=e.y+6){e.alive=false;player.vy=-5;score+=50;updateHud();}else loseLife();}
+ }
+ if(player.inv>0)player.inv--;
+ player.anim+=Math.abs(player.vx)*.12;
+ camera=clamp(player.x-145,0,worldWidth-W);
+ if(player.x>goal.x)completeLevel();
+}
+function drawBackground(){
+ const L=levels[level];ctx.fillStyle=L.sky;ctx.fillRect(0,0,W,H);
+ if(level===1){ctx.fillStyle='#f5e9a0';ctx.beginPath();ctx.arc(390,48,22,0,Math.PI*2);ctx.fill();for(let i=0;i<35;i++){ctx.fillStyle=i%2?'#e8f6a4':'#fff';ctx.fillRect((i*71-camera*.12)%W,25+(i*31)%95,2,2);}}
+ // layered tree silhouettes
+ for(let i=0;i<12;i++){let x=((i*95-camera*.22)%650+650)%650-80;ctx.fillStyle=L.far;ctx.fillRect(x,70,18,170);ctx.beginPath();ctx.arc(x+8,77,42,0,Math.PI*2);ctx.fill();}
+ if(level===2){ctx.fillStyle='#4b9ca1';ctx.fillRect(0,220,W,50);ctx.fillStyle='#9ac9ad';for(let i=0;i<14;i++)ctx.fillRect((i*43-camera*.5)%W,226+(i%3)*8,15,3);}
+ if(level===3){ctx.fillStyle='#55463a';for(let i=0;i<5;i++){let x=(i*130-camera*.35)%W;ctx.fillRect(x,160,9,70);ctx.fillRect(x-15,158,38,8);}ctx.fillStyle='#d18a55';ctx.fillRect(0,0,W,5);}
+ if(level===4){for(let i=0;i<18;i++){ctx.fillStyle=i%2?'#f5dc7a':'#e7f6a0';ctx.fillRect((i*47-camera*.2)%W,80+(i*23)%90,4,4);}}
+}
+function drawFrog(x,y){
+ ctx.save();ctx.translate(Math.round(x),Math.round(y));if(player.face<0){ctx.translate(19,0);ctx.scale(-1,1);}
+ // blink/walk legs
+ let step=Math.sin(player.anim)*2;
+ ctx.fillStyle='#255d39';ctx.fillRect(4,18,5,5);ctx.fillRect(12,18,5,5);
+ ctx.fillStyle='#70c94e';ctx.fillRect(4,5,12,15);ctx.fillRect(2,8,16,9);
+ ctx.fillStyle='#8de05c';ctx.fillRect(3,4,6,7);ctx.fillRect(11,4,6,7);
+ ctx.fillStyle='#f5f2cb';ctx.fillRect(4,2,6,7);ctx.fillRect(11,2,6,7);
+ ctx.fillStyle='#172c20';ctx.fillRect(6,4,2,3);ctx.fillRect(13,4,2,3);
+ ctx.fillStyle='#2c743f';ctx.fillRect(7,12,7,2);
+ ctx.fillStyle='#70c94e';ctx.fillRect(0,13+step,5,3);ctx.fillRect(15,13-step,5,3);
+ ctx.fillStyle='#b2ec6c';ctx.fillRect(0,15+step,4,2);ctx.fillRect(16,15-step,4,2);
+ ctx.restore();
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);drawBackground();ctx.save();ctx.translate(-Math.floor(camera),0);
+ // distant leaves and flowers
+ for(const d of decor){let x=d.x;if(x<camera-30||x>camera+W+30)continue;ctx.fillStyle=d.t===0?'#8dc66a':d.t===1?'#b7d36a':d.t===2?'#e3b9cf':'#4b9362';ctx.fillRect(x,220-(d.y%30),4,8);}
+ for(const p of platforms){ctx.fillStyle=level===3?'#795b43':levels[level].platform;ctx.fillRect(p.x,p.y,p.w,p.h);ctx.fillStyle=levels[level].accent;ctx.fillRect(p.x,p.y,p.w,3);for(let xx=p.x+8;xx<p.x+p.w-4;xx+=18){ctx.fillStyle='#315e3b';ctx.fillRect(xx,p.y+5,4,2);}}
+ // collectibles
+ for(const it of items)if(!it.got){let yy=it.y+Math.sin(frame*.08+it.bob)*3;ctx.fillStyle=it.kind==='water'?'#8deaff':'#ffe38a';ctx.fillRect(it.x-3,yy-3,7,7);ctx.fillStyle='#fff';ctx.fillRect(it.x-1,yy-2,2,2);}
+ // enemies
+ for(const e of enemies)if(e.alive){ctx.fillStyle=e.kind==='slug'?'#bf8b73':'#bd9c4e';ctx.fillRect(e.x,e.y+4,e.w,e.h-4);ctx.fillStyle='#fff';ctx.fillRect(e.x+4,e.y+2,4,4);ctx.fillRect(e.x+12,e.y+2,4,4);ctx.fillStyle='#18261d';ctx.fillRect(e.x+6,e.y+3,2,2);ctx.fillRect(e.x+14,e.y+3,2,2);}
+ // goal leaf
+ ctx.fillStyle='#d9f47a';ctx.fillRect(goal.x,goal.y,5,54);ctx.fillRect(goal.x-8,goal.y+5,22,5);ctx.fillStyle='#fff3a0';ctx.fillRect(goal.x-4,goal.y-8,14,12);
+ if(!(player.inv>0&&frame%8<4))drawFrog(player.x,player.y);
+ ctx.restore();
+ // small contextual hint
+ if(level===0&&player.x<210){ctx.fillStyle='#102d25cc';ctx.fillRect(8,8,184,25);ctx.fillStyle='#fff';ctx.font='9px Nunito';ctx.fillText('Caminhe, salte e explore!',15,24);}
+}
+function loop(){update();draw();requestAnimationFrame(loop);}
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' ','Escape'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=true;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=true;if(e.key===' '||e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.jump=true;if(e.key==='Escape')pause();});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')keys.left=false;if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')keys.right=false;if(e.key===' '||e.key==='ArrowUp'||e.key.toLowerCase()==='w')keys.jump=false;});
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true;},off=e=>{e.preventDefault();keys[k]=false;};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off));});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='playing')pause();});
+makeLevel(0);state='menu';loop();
+})();
+</script>
+</body></html>
